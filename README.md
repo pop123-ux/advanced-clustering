@@ -165,3 +165,7 @@ All implementation, benchmarks, evaluation code, and analysis in `cod ONIA.ipynb
 ## Author
 
 **Pop Alexandru** — AI / ML portfolio
+
+## 🔗 More
+
+- Medium write-ups: [medium.com/@Pop123](https://medium.com/@Pop123)
