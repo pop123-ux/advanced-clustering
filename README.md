@@ -2,6 +2,12 @@
 
 > A side-by-side benchmark of **K-Means, DBSCAN, Hierarchical (Agglomerative)**, and **Spectral Clustering** on three synthetic datasets that each break a different assumption — curved shapes, concentric structure, and noisy outliers.
 
+**K-Means, DBSCAN and single linkage are also implemented from scratch in NumPy** ([`clustering_from_scratch.py`](clustering_from_scratch.py)) and checked against scikit-learn: on the three benchmarks the two give the same partitions (ARI = 1.0 between them).
+
+![scikit-learn (top) vs. from scratch (bottom); colors are arbitrary](images/scratch_vs_sklearn.png)
+
+*Top: scikit-learn. Bottom: from scratch. Cluster colors are arbitrary.*
+
 The goal isn't "which algorithm wins." It's to show *when* and *why* each one wins or fails, with the diagnostics that let you decide responsibly: ARI, silhouette, cluster sizes, noise ratio, dendrograms, k-distance plots, and parameter-sensitivity studies.
 
 ---
@@ -30,6 +36,23 @@ All features are standardized with `StandardScaler` before clustering.
 - **DBSCAN** — density-based, detects arbitrary shapes, marks outliers as noise (`label = -1`)
 - **Agglomerative (hierarchical)** — bottom-up fusion; compared with both `ward` and `single` linkage
 - **Spectral Clustering** — graph-based embedding, then K-Means in the new space
+
+---
+
+## From-scratch implementations
+
+| Class | How it works | Worth knowing |
+|---|---|---|
+| `KMeans` | k-means++ seeding, Lloyd iterations, restarts | Empty clusters take over the worst-served point |
+| `DBSCAN` | Breadth-first expansion from core points | A border point between two clusters depends on row order |
+| `SingleLinkage` | Minimum spanning tree (Prim), longest `k-1` edges cut | Chains through outliers: ARI 0.009 on the blobs benchmark |
+
+DBSCAN and single linkage build the full distance matrix (O(n²) memory), so they suit small datasets.
+
+```python
+from clustering_from_scratch import DBSCAN
+labels = DBSCAN(eps=0.25, min_samples=6).fit_predict(X)
+```
 
 ---
 
@@ -82,11 +105,11 @@ Plus three diagnostics:
 
 ### Secondary — `blobs + outliers`
 
-| Algorithm | Noise % | ARI |
-|---|---:|---:|
-| **DBSCAN** | 19.8% | **0.419** — correctly flagged outliers as `-1` |
-| Agglomerative (ward) | 0% | 0.392 |
-| K-Means | 0% | 0.338 |
+| Algorithm | n_clusters | Noise % | ARI |
+|---|---:|---:|---:|
+| **DBSCAN** | 3 | 9.4% | **0.917** — flags outliers as `-1` |
+| K-Means | 3 | 0% | 0.875 |
+| Agglomerative (ward) | 3 | 0% | 0.870 |
 
 DBSCAN's advantage is *qualitative*: only it recognizes that some points don't belong anywhere. The other methods absorb every outlier into a "real" cluster.
 
@@ -135,8 +158,14 @@ That's the discipline the notebook tries to embody.
 ## Run it
 
 ```bash
-pip install numpy pandas matplotlib scikit-learn scipy jupyter
+pip install numpy pandas matplotlib scikit-learn scipy jupyter pytest
 jupyter notebook "cod ONIA.ipynb"
+```
+
+Run the tests from the repo root:
+
+```bash
+python -m pytest
 ```
 
 Reproducibility: `RANDOM_STATE = 42` across every algorithm and data generator.
@@ -145,7 +174,10 @@ Reproducibility: `RANDOM_STATE = 42` across every algorithm and data generator.
 
 ## Files
 
-- `cod ONIA.ipynb` — the full study (39 cells, ~20 figures)
+- `cod ONIA.ipynb` — the full study, ending with the scratch vs. scikit-learn comparison
+- `clustering_from_scratch.py` — K-Means, DBSCAN and single linkage in NumPy
+- `benchmark_datasets.py` — the three datasets
+- `tests/` — pytest checks against scikit-learn
 - `Clustering avansat.pdf` — accompanying theory write-up (see References)
 - `generate_plots.py` — regenerates every figure in `images/` from scratch
 - `images/` — the figures embedded in this README
