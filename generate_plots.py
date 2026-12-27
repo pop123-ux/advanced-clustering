@@ -2,6 +2,7 @@
   - algorithm comparison on make_moons (KMeans / DBSCAN / Agglo-Ward / Agglo-Single / Spectral)
   - single-linkage dendrogram
   - DBSCAN eps-sensitivity sweep
+  - scikit-learn vs. from-scratch implementations on all three benchmarks
 
 Run from the repo root:
     python generate_plots.py
@@ -14,9 +15,10 @@ import numpy as np
 from scipy.cluster.hierarchy import dendrogram, linkage
 from sklearn.cluster import (AgglomerativeClustering, DBSCAN, KMeans,
                              SpectralClustering)
-from sklearn.datasets import make_moons
 from sklearn.metrics import adjusted_rand_score
-from sklearn.preprocessing import StandardScaler
+
+import clustering_from_scratch as scratch
+from benchmark_datasets import load_benchmarks
 
 HERE = Path(__file__).parent
 IMG = HERE / "images"
@@ -26,8 +28,8 @@ RANDOM_STATE = 42
 np.random.seed(RANDOM_STATE)
 
 print("Generating make_moons dataset...")
-X, y = make_moons(n_samples=600, noise=0.08, random_state=RANDOM_STATE)
-X = StandardScaler().fit_transform(X)
+benchmarks = load_benchmarks()
+X, y = benchmarks["moons"]
 
 # --- Algorithm comparison ---
 print("Running all 5 algorithms on make_moons...")
@@ -92,5 +94,35 @@ plt.tight_layout()
 plt.savefig(IMG / "sensitivity.png", dpi=140)
 plt.close()
 print(f"Saved {IMG / 'sensitivity.png'}")
+
+# --- scikit-learn vs. from scratch ---
+print("Comparing scikit-learn with the from-scratch implementations...")
+cases = [
+    ("K-Means, moons", "moons",
+     KMeans(n_clusters=2, n_init=20, random_state=RANDOM_STATE),
+     scratch.KMeans(n_clusters=2, n_init=20, random_state=RANDOM_STATE)),
+    ("Single linkage, circles", "circles",
+     AgglomerativeClustering(n_clusters=2, linkage="single"),
+     scratch.SingleLinkage(n_clusters=2)),
+    ("DBSCAN, blobs + outliers", "blobs_outliers",
+     DBSCAN(eps=0.28, min_samples=8), scratch.DBSCAN(eps=0.28, min_samples=8)),
+]
+fig, axes = plt.subplots(2, len(cases), figsize=(15, 9))
+for col, (title, name, reference, ours) in enumerate(cases):
+    data = benchmarks[name][0]
+    ref_labels, our_labels = reference.fit_predict(data), ours.fit_predict(data)
+    agreement = adjusted_rand_score(ref_labels, our_labels)
+    for ax, lab, heading in (
+        (axes[0, col], ref_labels, f"{title}\nscikit-learn"),
+        (axes[1, col], our_labels, f"from scratch (ARI vs. sklearn = {agreement:.3f})"),
+    ):
+        ax.scatter(data[:, 0], data[:, 1], c=lab, s=18, cmap="viridis")
+        ax.set_title(heading, fontsize=11)
+        ax.set_xticks([])
+        ax.set_yticks([])
+plt.tight_layout()
+plt.savefig(IMG / "scratch_vs_sklearn.png", dpi=140)
+plt.close()
+print(f"Saved {IMG / 'scratch_vs_sklearn.png'}")
 
 print("\nAll plots generated successfully.")
