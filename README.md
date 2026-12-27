@@ -82,11 +82,11 @@ Plus three diagnostics:
 
 ### Secondary — `blobs + outliers`
 
-| Algorithm | Noise % | ARI |
-|---|---:|---:|
-| **DBSCAN** | 19.8% | **0.419** — correctly flagged outliers as `-1` |
-| Agglomerative (ward) | 0% | 0.392 |
-| K-Means | 0% | 0.338 |
+| Algorithm | n_clusters | Noise % | ARI |
+|---|---:|---:|---:|
+| **DBSCAN** | 3 | 9.4% | **0.917** — flags outliers as `-1` |
+| K-Means | 3 | 0% | 0.875 |
+| Agglomerative (ward) | 3 | 0% | 0.870 |
 
 DBSCAN's advantage is *qualitative*: only it recognizes that some points don't belong anywhere. The other methods absorb every outlier into a "real" cluster.
 
